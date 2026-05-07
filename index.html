@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IFML — Revision</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f8f6;
+    --surface: #ffffff;
+    --border: #e8e8e4;
+    --text: #111111;
+    --text-muted: #666666;
+    --accent: #111111;
+    --accent-light: #f0f0ec;
+    --green: #1a7a4a;
+    --green-bg: #edf7f1;
+    --red: #c0392b;
+    --red-bg: #fdf0ee;
+    --yellow: #b8860b;
+    --yellow-bg: #fef9ec;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5; }
+
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; height: 56px; position: sticky; top: 0; z-index: 100; }
+  .nav-brand { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; margin-right: 32px; }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab { padding: 6px 14px; border-radius: 8px; border: none; background: none; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.15s; }
+  .nav-tab:hover { background: var(--accent-light); color: var(--text); }
+  .nav-tab.active { background: var(--text); color: white; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* DASHBOARD */
+  .dashboard { max-width: 720px; margin: 48px auto; padding: 0 24px; }
+  .dashboard h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .dashboard .subtitle { color: var(--text-muted); font-size: 15px; margin-bottom: 40px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-card .stat-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 8px; }
+  .stat-card .stat-value { font-size: 32px; font-weight: 700; letter-spacing: -1px; }
+  .topic-progress { display: flex; flex-direction: column; gap: 12px; }
+  .topic-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; }
+  .topic-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .topic-name { font-size: 14px; font-weight: 600; }
+  .topic-score { font-size: 13px; color: var(--text-muted); }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--text); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+  .progress-fill.good { background: var(--green); }
+  .progress-fill.mid { background: var(--yellow); }
+  .progress-fill.low { background: var(--red); }
+  .no-data-msg { text-align: center; color: var(--text-muted); font-size: 14px; padding: 24px 0; }
+  .dashboard-cta { display: flex; gap: 12px; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text); }
+  .btn:hover { background: var(--accent-light); border-color: #ccc; }
+  .btn.primary { background: var(--text); color: white; border-color: var(--text); }
+  .btn.primary:hover { background: #333; }
+
+  /* FLASHCARDS */
+  .flashcard-section { max-width: 680px; margin: 48px auto; padding: 0 24px; }
+  .flashcard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .flashcard-header h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .card-counter { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .fc-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .fc-hint span { display: inline-block; background: var(--accent-light); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 11px; font-weight: 600; font-family: monospace; margin: 0 2px; }
+  .topic-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .filter-btn { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text-muted); }
+  .filter-btn:hover { border-color: #aaa; color: var(--text); }
+  .filter-btn.active { background: var(--text); color: white; border-color: var(--text); }
+  .card-scene { perspective: 1200px; height: 320px; margin-bottom: 28px; cursor: pointer; }
+  .card-3d { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.4,0,0.2,1); }
+  .card-3d.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center; }
+  .card-face.back { transform: rotateY(180deg); }
+  .card-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); background: var(--accent-light); padding: 4px 10px; border-radius: 99px; margin-bottom: 20px; }
+  .card-term { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.3; }
+  .card-flip-hint { position: absolute; bottom: 20px; font-size: 12px; color: var(--text-muted); }
+  .card-definition { font-size: 15px; line-height: 1.7; color: var(--text); overflow-y: auto; max-height: 220px; }
+  .card-controls { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .card-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.15s; color: var(--text); }
+  .card-btn:hover:not(:disabled) { background: var(--accent-light); }
+  .card-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .shuffle-btn { padding: 0 16px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.15s; color: var(--text); }
+  .shuffle-btn:hover { background: var(--accent-light); }
+
+  /* QUIZ */
+  .quiz-section { max-width: 640px; margin: 48px auto; padding: 0 24px; }
+  .quiz-topic-picker h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 8px; }
+  .quiz-topic-picker p { color: var(--text-muted); font-size: 14px; margin-bottom: 32px; }
+  .topic-cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .topic-pick-card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: all 0.15s; text-align: left; }
+  .topic-pick-card:hover { border-color: #aaa; }
+  .topic-pick-card.selected { border-color: var(--text); background: var(--accent-light); }
+  .topic-pick-card .tc-num { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 4px; }
+  .topic-pick-card .tc-name { font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+  .topic-pick-card .tc-count { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .all-topics-card { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .start-quiz-btn { width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--text); color: white; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; margin-top: 8px; }
+  .start-quiz-btn:hover { background: #333; }
+  .start-quiz-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .quiz-question-view { display: none; }
+  .quiz-question-view.active { display: block; }
+  .quiz-progress-bar-wrap { margin-bottom: 32px; }
+  .quiz-progress-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+  .quiz-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .quiz-bar-fill { height: 100%; background: var(--text); border-radius: 99px; transition: width 0.4s ease; }
+  .q-topic-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted); background: var(--accent-light); padding: 4px 10px; border-radius: 99px; margin-bottom: 16px; }
+  .q-text { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.4; margin-bottom: 28px; }
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn { width: 100%; padding: 15px 18px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); text-align: left; font-size: 14px; cursor: pointer; transition: all 0.15s; color: var(--text); line-height: 1.4; display: flex; align-items: flex-start; gap: 12px; }
+  .option-btn .opt-letter { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--accent-light); font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px; transition: all 0.15s; }
+  .option-btn:hover:not(:disabled) { border-color: #bbb; background: var(--accent-light); }
+  .option-btn:hover:not(:disabled) .opt-letter { background: var(--text); color: white; }
+  .option-btn.correct { border-color: var(--green); background: var(--green-bg); }
+  .option-btn.correct .opt-letter { background: var(--green); color: white; }
+  .option-btn.wrong { border-color: var(--red); background: var(--red-bg); }
+  .option-btn.wrong .opt-letter { background: var(--red); color: white; }
+  .option-btn:disabled { cursor: default; }
+  .feedback-row { display: none; margin-top: 20px; padding: 16px 20px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
+  .feedback-row.show { display: block; }
+  .feedback-row.correct-fb { background: var(--green-bg); border: 1px solid #b2dfc7; color: var(--green); }
+  .feedback-row.wrong-fb { background: var(--red-bg); border: 1px solid #f0c5c0; color: var(--red); }
+  .feedback-icon { font-weight: 700; margin-bottom: 4px; font-size: 15px; }
+  .feedback-explain { color: var(--text); font-size: 13px; margin-top: 6px; }
+  .next-btn { margin-top: 24px; width: 100%; padding: 14px; border-radius: 10px; border: none; background: var(--text); color: white; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; display: none; }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: #333; }
+  .quiz-results { display: none; }
+  .quiz-results.active { display: block; text-align: center; }
+  .results-score { font-size: 72px; font-weight: 700; letter-spacing: -3px; margin: 24px 0 8px; }
+  .results-label { font-size: 16px; color: var(--text-muted); margin-bottom: 40px; }
+  .results-breakdown { text-align: left; margin-bottom: 32px; }
+  .results-breakdown h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .breakdown-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+  .breakdown-topic { flex: 1; font-weight: 500; min-width: 140px; }
+  .breakdown-score { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .breakdown-bar { flex: 2; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .breakdown-fill { height: 100%; border-radius: 99px; }
+  .retry-btn { padding: 12px 28px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.15s; margin-right: 10px; }
+  .retry-btn:hover { background: var(--accent-light); }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .topic-cards-grid { grid-template-columns: 1fr; }
+    .all-topics-card { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">IFML</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showSection('flashcards')">Flashcards</button>
+    <button class="nav-tab" onclick="showSection('quiz')">Quiz</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="section-dashboard" class="section active">
+  <div class="dashboard">
+    <h1>International Financial &amp; Monetary Law</h1>
+    <p class="subtitle">Your revision progress across all 10 topics.</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Cards studied</div>
+        <div class="stat-value" id="stat-cards">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Questions answered</div>
+        <div class="stat-value" id="stat-questions">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Overall score</div>
+        <div class="stat-value" id="stat-score">—</div>
+      </div>
+    </div>
+    <div class="topic-progress" id="topic-progress-list">
+      <div class="no-data-msg">Complete some quizzes to see your topic breakdown here.</div>
+    </div>
+    <div class="dashboard-cta">
+      <button class="btn primary" onclick="showSection('flashcards')">Study flashcards</button>
+      <button class="btn" onclick="showSection('quiz')">Take a quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- FLASHCARDS -->
+<div id="section-flashcards" class="section">
+  <div class="flashcard-section">
+    <div class="flashcard-header">
+      <h2>Flashcards</h2>
+      <span class="card-counter" id="card-counter">1 / 1</span>
+    </div>
+    <p class="fc-hint"><span>SPACE</span> flip &nbsp;·&nbsp; <span>←</span><span>→</span> navigate &nbsp;·&nbsp; click card to flip</p>
+    <div class="topic-filter" id="fc-filter"></div>
+    <div class="card-scene" onclick="flipCard()">
+      <div class="card-3d" id="card3d">
+        <div class="card-face front">
+          <div class="card-tag" id="fc-topic-tag">Topic</div>
+          <div class="card-term" id="fc-term">Term</div>
+          <div class="card-flip-hint">click or press SPACE to reveal</div>
+        </div>
+        <div class="card-face back">
+          <div class="card-tag" id="fc-topic-tag-back">Topic</div>
+          <div class="card-definition" id="fc-definition">Definition</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-controls">
+      <button class="card-btn" id="btn-prev" onclick="prevCard()">←</button>
+      <button class="shuffle-btn" onclick="shuffleCards()">Shuffle</button>
+      <button class="card-btn" id="btn-next" onclick="nextCard()">→</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="section-quiz" class="section">
+  <div class="quiz-section">
+    <div id="quiz-picker">
+      <div class="quiz-topic-picker">
+        <h2>Choose your topics</h2>
+        <p>Select which topics to include in this session.</p>
+        <div class="topic-cards-grid" id="topic-picker-grid"></div>
+        <button class="start-quiz-btn" id="start-quiz-btn" onclick="startQuiz()" disabled>Start quiz</button>
+      </div>
+    </div>
+    <div id="quiz-question" class="quiz-question-view">
+      <div class="quiz-progress-bar-wrap">
+        <div class="quiz-progress-info">
+          <span id="q-progress-text">Question 1 of 20</span>
+          <span id="q-score-text">0 correct</span>
+        </div>
+        <div class="quiz-bar"><div class="quiz-bar-fill" id="q-bar-fill" style="width:0%"></div></div>
+      </div>
+      <div class="q-topic-tag" id="q-topic-tag"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options-list" id="options-list"></div>
+      <div class="feedback-row" id="feedback-row">
+        <div class="feedback-icon" id="feedback-icon"></div>
+        <div class="feedback-explain" id="feedback-explain"></div>
+      </div>
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next question →</button>
+    </div>
+    <div id="quiz-results" class="quiz-results">
+      <div style="font-size:14px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Session complete</div>
+      <div class="results-score" id="results-score"></div>
+      <div class="results-label" id="results-label"></div>
+      <div class="results-breakdown" id="results-breakdown">
+        <h3>By topic</h3>
+        <div id="breakdown-rows"></div>
+      </div>
+      <button class="retry-btn" onclick="resetQuiz()">Try again</button>
+      <button class="btn primary" onclick="showSection('dashboard')">View dashboard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  { id: 'money',        label: 'Money',                          num: '1' },
+  { id: 'legal',        label: 'Legal Sources',                  num: '2' },
+  { id: 'sovereignty',  label: 'Monetary Sovereignty',           num: '3' },
+  { id: 'banks',        label: 'Central Banks',                  num: '4' },
+  { id: 'imf',          label: 'IMF & Int\'l Monetary System',   num: '5' },
+  { id: 'debt',         label: 'Sovereign Debt',                 num: '6' },
+  { id: 'supervision',  label: 'Supervision & Regulation',       num: '7' },
+  { id: 'architecture', label: 'Int\'l Financial Architecture',  num: '8' },
+  { id: 'sanctions',    label: 'Financial Sanctions',            num: '9' },
+  { id: 'crypto',       label: 'Crypto & CBDCs',                 num: '10' },
+];
+
+const FLASHCARDS = [
+  // 1 — Money
+  { topic: 'money', term: 'Functions of Money', def: 'Four functions: (1) medium of exchange — enables transactions; (2) means of payment — legally discharges debts; (3) unit of account — measuring stick for prices; (4) store of value — retains purchasing power over time.' },
+  { topic: 'money', term: 'Legal Tender', def: 'The form of money a jurisdiction\'s law recognizes as valid payment for any debt. A creditor cannot legally refuse it. Distinct from mere acceptance in practice.' },
+  { topic: 'money', term: 'State Theory of Money', def: 'The issuing jurisdiction determines what counts as money and its nominal value. Money is a creature of the state, not merely an economic phenomenon.' },
+  { topic: 'money', term: 'Nominalism', def: 'Parties contract with reference to a currency irrespective of changes in its external value. A debt of €100 remains €100 regardless of inflation. Exchange risk absorbed within the nominal frame.' },
+  { topic: 'money', term: 'Monetary Law vs Financial Law', def: 'Monetary law: legal basis for money (issuance, legal tender, value) + monetary policy framework. Financial law: banking & credit; capital markets; insurance & pensions; financial institutions; investor/consumer protection; financial crimes.' },
+  { topic: 'money', term: 'Currency Competition', def: 'Competitors (e.g. Bitcoin) aim to move money creation beyond central bank reach and offer alternative means of exchange/payment. Government monopoly typically concerns currency issuance only — not all substitute assets.' },
+
+  // 2 — Legal Sources
+  { topic: 'legal', term: 'Article 38 ICJ Statute', def: 'Sources of international law: (1) treaties, (2) customary international law (practice + opinio juris), (3) general principles of law, (4) judicial decisions and publicist writings as subsidiary means. A starting point — not exhaustive (drafted 1945; misses SC resolutions, soft law, G20).' },
+  { topic: 'legal', term: 'Article 25 & 103 UN Charter', def: 'Art. 25: Security Council Chapter VII decisions are legally binding on all States. Art. 103: UN Charter obligations prevail over all other international agreements — illustrated by the Lockerbie case.' },
+  { topic: 'legal', term: 'Soft Law', def: 'Rules, principles, and best practices that are not legally binding but are widely adhered to. Basel/FSB-style standards. The pathway: private ordering → best practices → guidelines → public-law instruments.' },
+  { topic: 'legal', term: 'Layered Regulation', def: 'Three layers: (1) domestic law (central bank statutes, banking law, payment systems), (2) regional law (EU: treaty-based, direct/indirect effect), (3) international soft law (Basel, FSB). Hallmark: regulation by assimilation.' },
+  { topic: 'legal', term: 'Customary International Law', def: 'Two elements: (1) consistent general state practice + (2) opinio juris (belief the practice is legally required). GA processes and ILC studies contribute to its development and codification.' },
+
+  // 3 — Monetary Sovereignty
+  { topic: 'sovereignty', term: 'Lex Monetae', def: 'The issuing jurisdiction defines the legal identity and nominal value of its currency. In cross-border debt disputes, the law of the currency\'s issuing state governs what that currency means. Both national and international law recognize a state\'s right to depreciate its currency.' },
+  { topic: 'sovereignty', term: 'Legal vs Effective Monetary Sovereignty', def: 'Legal: a state\'s right to issue and regulate its own currency — a formal attribute of statehood. Effective: the practical ability to use governance tools for economic objectives — exists on a spectrum. EMU members retain legal but surrendered effective monetary sovereignty to the ECB.' },
+  { topic: 'sovereignty', term: 'PCIJ 1929', def: 'General principle of international law: a state is entitled to regulate its own currency. Foundation of modern lex monetae doctrine. Consequence: creditors bear exchange rate risk when a state depreciates its currency.' },
+  { topic: 'sovereignty', term: 'Attributes of Monetary Sovereignty', def: 'Issue notes/coins (seigniorage); currency as national symbol; regulate money, banking, payment systems; control money supply and interest rates; determine exchange rate regime; impose exchange and capital controls. Monetary laws must conform with public international law.' },
+  { topic: 'sovereignty', term: 'Limits on Monetary Sovereignty', def: 'Consensual limits: EMU 1999 (permanent transfer to ECB). International constraints: IMF Article VIII. Confidence dynamics: failure of management triggers currency substitution into foreign currencies or crypto. Inflation = "abuse of sovereignty" accelerating substitution.' },
+
+  // 4 — Central Banks
+  { topic: 'banks', term: 'Lender of Last Resort (LOLR)', def: 'Central bank provides extraordinary liquidity to the system or individual banks when normal liquidity is impaired. Aim: prevent contagion. Risk: moral hazard (banks may take excess risk knowing the backstop exists). Composition fallacy: micro-prudential stability ≠ macro-prudential stability.' },
+  { topic: 'banks', term: 'Interest Rate Transmission Mechanism', def: 'Higher policy rate → more expensive borrowing → reduced credit/investment → cooling overheated economy. Lower rate → cheaper borrowing → stimulus. Post-2008 trade-off: persistently low rates can fuel asset bubbles.' },
+  { topic: 'banks', term: 'ECB Objectives — Art. 127 TFEU', def: 'Primary: price stability (Art. 127(1), first sentence). Secondary: support general EU economic policies (second sentence), subject to primary. Art. 127(5): contribution to financial stability. Art. 128(1): issue of banknotes.' },
+  { topic: 'banks', term: 'ECB Basic Tasks — Art. 127(2) TFEU', def: '(1) Define and implement monetary policy; (2) conduct foreign exchange operations; (3) hold and manage official foreign reserves; (4) promote smooth operation of payment systems. Prudential supervision: Art. 127(4). International cooperation: Arts. 219, 138.' },
+  { topic: 'banks', term: 'EU Judicial Review of ECB', def: 'Manifest error standard for complex economic/technical assessments. Still requires careful and impartial examination and adequate statement of reasons (Art. 296(2) TFEU). Not rubber-stamp deference.' },
+  { topic: 'banks', term: 'Central Bank Independence', def: 'Aims to insulate monetary policy from short-term political pressures (pre-election stimulus → inflation). Tension: too much independence reduces democratic accountability; too little allows political capture. Modern model: mandate-based governance, separation from treasury\'s fiscal role.' },
+  { topic: 'banks', term: 'Foreign Reserves', def: 'Foreign-currency assets, gold, and SDRs held by central banks. Functions: manage exchange rate volatility; BOP support; buffer against capital flight; confidence/credibility. Exchange rate policy formulation usually rests with government; implementation entrusted to the central bank.' },
+
+  // 5 — IMF
+  { topic: 'imf', term: 'Triffin Dilemma', def: 'Structural contradiction of Bretton Woods: global demand for dollar reserves required U.S. deficits, but U.S. deficits undermined confidence in dollar-gold convertibility. Resisting reserve demand implied deflationary pressure on global growth.' },
+  { topic: 'imf', term: 'Gresham\'s Law', def: 'At a fixed official parity, "bad" money drives out "good" money. Under Bretton Woods: abundant, depreciating dollars displaced gold in reserves. Gold pool (1960s) tried to defend the official price; ended 1968.' },
+  { topic: 'imf', term: 'SDR (Special Drawing Right)', def: 'Supplementary reserve asset created amid fears of a global liquidity shortage. Not a currency — a claim on the freely usable currencies of IMF members. Created 1969; 1971 (Nixon shock): U.S. ends dollar-gold convertibility; dollar becomes fiat currency.' },
+  { topic: 'imf', term: 'IMF Purposes — Article I', def: 'Promote international monetary cooperation; facilitate expansion and balanced growth of international trade; promote exchange stability; avoid competitive depreciation; assist multilateral payments system; make resources temporarily available to correct BOP maladjustments.' },
+  { topic: 'imf', term: 'Second Amendment (1978)', def: 'IMF loses substantive legal rights over members\' exchange arrangement choices. Amended Art. IV s.2(b): members may (i) peg to SDR or other denominator (not gold), (ii) cooperative arrangements, or (iii) any other arrangement of the member\'s choice. Broad freedom.' },
+  { topic: 'imf', term: 'IMF Conditionality — Article V', def: 'Access to IMF resources linked to policy reform commitments. Washington Consensus (1989): fiscal discipline, trade liberalization, privatization, deregulation. Sanctions: ineligibility, suspension of voting rights, compelled withdrawal — rare in practice; no country forced out.' },
+  { topic: 'imf', term: 'Current Account Convertibility — Article VIII', def: 'Members must avoid restrictions on current payments and transfers. Ensures access to FX to conduct trade in goods and services. No equivalent IMF mandate over capital account transactions (FDI, loans are not "payments as such").' },
+  { topic: 'imf', term: 'IMF Surveillance — Article IV', def: 'Legal basis: Art. IV ss. 1 and 3. Aims to ensure compliance with obligations and protect global monetary stability. Operationally: Article IV consultations (country missions) and technical assistance (capacity building).' },
+
+  // 6 — Sovereign Debt
+  { topic: 'debt', term: 'IMF Preferred Creditor Status', def: 'De facto status: IMF claims are not subject to rescheduling, ensuring its resources remain available. IMF provides temporary financial assistance to remedy BOP problems (liquidity), not to finance unsustainable debts (insolvency). IMF can lend into arrears.' },
+  { topic: 'debt', term: 'Sovereign Solvency (IMF DSA)', def: 'Solvency = current and future expenditure ≤ current and future path of income, net of initial indebtedness. Solvency is necessarily linked to ability to access continuous liquidity. Decisive factors: LOLR access (IMF/SDR — unequal), swap lines, market rollover, currency hierarchy.' },
+  { topic: 'debt', term: 'Exorbitant Privilege', def: 'Unique economic benefits the U.S. derives from the dollar being the primary reserve currency. Term coined by Giscard d\'Estaing (1960s). Benefits: issue debt in own currency; lower borrowing costs; finance large deficits; exert international financial influence including sanctions leverage.' },
+  { topic: 'debt', term: 'Currency Hierarchy', def: 'Some currencies are used internationally for trade invoicing, financial transactions, and reserve holdings ("international currencies"). Non-reserve-currency states must borrow in foreign currency — exchange rate risk + limited crisis resolution options. Reinforces incentive to build central bank reserves.' },
+  { topic: 'debt', term: 'Collective Action Clauses (CACs)', def: 'Contract clause allowing a qualified majority of bondholders to bind the minority to contract amendments (haircuts, maturity extensions, interest reductions). Resolves holdout problem. Euro area: mandatory in sovereign bonds with maturity >1 year issued from 1 Jan 2013 (ESM Treaty, Art. 12(3)). Aggregation: 75% all series / 66% series by series.' },
+  { topic: 'debt', term: 'Local Law Advantage & Greece 2012', def: 'State can change background legislation to amend domestic debt terms without individual creditor consent. Greece: Law 4050/2012 retroactively inserted CACs into domestic bonds → 53.5% haircut. After restructuring, creditors required English law for future Greek debt. Developing economies typically lack this option.' },
+  { topic: 'debt', term: 'Mamatas v. Greece (ECtHR)', def: 'Interference with right to property — but justified. Three requirements: (1) prescribed by law (accessible and foreseeable), (2) in the public/general interest, (3) proportionate ("necessary in a democratic society"; fair balance). Wide margin of appreciation during economic emergencies.' },
+  { topic: 'debt', term: 'Vulture Fund Legislation', def: 'National laws limiting holdout creditors\' right to enforce full payment in domestic courts. Examples: Belgium (development aid immune; "illegitimate advantages" barred), UK/Isle of Man/Jersey (holdout creditors cannot claim more than HIPC restructuring terms).' },
+  { topic: 'debt', term: 'Necessity Defense — Art. 25 ILC', def: 'Precludes wrongfulness of failure to meet payment obligations during a crisis. Requirements: (1) only way to safeguard an essential interest against grave and imminent peril; (2) state did not contribute to the necessity. Narrow: Gabcikovo (ICJ 1997). Rejected: Enron v. Argentina (ICSID 2007). Broader: Continental Casualty v. Argentina (ICSID 2008).' },
+  { topic: 'debt', term: 'SDRM vs. CAC Approach', def: 'SDRM: proposed international bankruptcy procedure (2001); never implemented due to U.S. and market opposition. CACs (contractual approach): currently favored; allows qualified majority to bind minority; avoids need for new international treaty.' },
+  { topic: 'debt', term: 'China & Common Framework', def: 'China is now the largest state creditor. Disrupts the existing regime: operates outside Paris Club, keeps loan terms secret, uses resource-backed loans (99-year Sri Lanka port lease). G20 Common Framework for Debt Treatments: includes China + Paris Club. Very limited uptake: only Chad, Ethiopia, Ghana, Zambia applied.' },
+  { topic: 'debt', term: 'Hurricane/Disaster Clauses', def: 'Automatically suspends or reduces debt payments on a qualifying economic shock (natural disaster, excess rainfall), using externally verifiable indicators. No need to seek bondholder consent. Origin: Grenada post-2015 restructuring. Extended to earthquakes/rainfall in Barbados (2019). ICMA standardized in 2018.' },
+  { topic: 'debt', term: 'Debt for Nature Swaps', def: 'Sovereign debt restructuring where debt relief is linked to nature conservation or climate commitments. Debt relief acts as "sweetener." Belize 2021: bought back entire outstanding external private sector debt with help from The Nature Conservancy and the US Development Finance Corporation.' },
+  { topic: 'debt', term: 'Sovereign Immunity — UNCSI Art. 21(c)', def: 'Sovereign immunity protects states from (i) jurisdiction of foreign courts and (ii) enforcement against property. UNCSI Art. 21(c): central bank property (including FX reserves) enjoys explicit immunity from enforcement in foreign courts. Sovereign debt issuances are NOT immune (treated as commercial activity: Weltover v. Argentina, US FSIA, 1992).' },
+
+  // 7 — Supervision
+  { topic: 'supervision', term: 'Regulation vs. Supervision', def: 'Regulation: rule-making — establishing legal frameworks and standards by competent authorities at national, supranational, and international levels. Supervision: monitoring and enforcement of those rules. Supervision stricto sensu: ongoing oversight of individual firms\' health (capital adequacy, liquidity, internal controls).' },
+  { topic: 'supervision', term: 'Four Stages of the Supervisory Process', def: '(1) Licensing/authorization: entry gate; filter for sound system. (2) Supervision stricto sensu: ongoing monitoring of capital, liquidity, governance. (3) Sanctioning: fines, license revocation, personal liability/imprisonment. (4) Crisis management: LOLR, deposit insurance, bank insolvency/resolution.' },
+  { topic: 'supervision', term: 'Micro vs. Macro-Prudential Supervision', def: 'Micro-prudential: safety and soundness of individual institutions (oversight of the tree). Macro-prudential: safety of the financial system as a whole, detecting systemic risks (oversight of the forest). Post-2008 lesson: micro-prudential stability does not guarantee macro-prudential stability.' },
+  { topic: 'supervision', term: 'Composition Fallacy', def: 'The mistaken belief that if each individual institution is stable, the whole system will be stable. System-level risks are not simply the sum of individual risks. Key insight driving the shift to macro-prudential supervision after 2008.' },
+  { topic: 'supervision', term: 'Judgement-Based Supervision', def: 'Favored in the UK post-2007-9 crisis. Unlike purely rule-based approaches, focuses on discretion and forward-looking assessments of business models and risks. Entry (licensing) and exit (sanctioning) must remain rule-based for legal certainty; ongoing monitoring is inherently judgmental.' },
+  { topic: 'supervision', term: 'Financial Stability as a Public Good', def: 'Non-rivalrous (one country\'s stability does not reduce another\'s) and non-excludable (cannot prevent others from benefiting). Consequence: risk of under-investment and free-riding → structural argument for cross-border regulatory coordination. Composition fallacy applies at international level too.' },
+
+  // 8 — Architecture
+  { topic: 'architecture', term: 'BCBS (Basel Committee)', def: 'Primary global standard-setter for banking regulation. Basel Accords (I, II, III) establish capital adequacy and liquidity requirements. No international legal force but widely adopted into national legislation. Hosted by the BIS.' },
+  { topic: 'architecture', term: 'FSB (Financial Stability Board)', def: 'Established 2009, successor to the Financial Stability Forum. Coordinates national financial authorities and international standard-setting bodies to promote global financial stability. Maintains a "Compendium of Standards." Hosted by the BIS.' },
+  { topic: 'architecture', term: 'BIS (Bank for International Settlements)', def: '"The bank for central banks." Fosters international monetary and financial cooperation. Hosts the secretariats of the BCBS, FSB, and other key committees. Based in Basel.' },
+  { topic: 'architecture', term: 'Soft Law in Financial Architecture', def: 'The defining feature of the international financial architecture: reliance on soft law rather than binding international legal instruments. Unlike national financial systems, the international level lacks a strong legal framework for containing and resolving crises.' },
+  { topic: 'architecture', term: 'FSAP & ROSCs', def: 'Financial Sector Assessment Program (FSAP): in-depth IMF/World Bank examinations identifying vulnerabilities and measuring compliance. Reports on the Observance of Standards and Codes (ROSCs): part of the Standards and Codes Initiative. Compliance incentives: "name and shame," peer reviews, market discipline, IMF conditionality.' },
+  { topic: 'architecture', term: 'WFO — World Financial Organization', def: 'Proposed but never implemented. Would provide binding rules and efficient conflict resolution for cross-border financial issues, modeled on the WTO. Blocked by resistance from major financial powers who prefer the flexibility of soft law.' },
+
+  // 9 — Sanctions
+  { topic: 'sanctions', term: 'Retorsion vs. Countermeasure', def: 'Retorsion: a sanction that does NOT violate any international obligation — "lawful but unfriendly measures" (withholding aid, expelling diplomats). No legal constraints. Countermeasure: a sanction that DOES violate an international obligation toward the target, but whose wrongfulness is precluded because it responds to a prior internationally wrongful act.' },
+  { topic: 'sanctions', term: 'Countermeasure Requirements (ILC Arts. 22, 49–53)', def: 'ILC Art. 49: countermeasures must be directed against a state responsible for an internationally wrongful act, to induce compliance. Must be temporary (suspend, not permanently abrogate). ILC Art. 50: cannot affect threat/use of force, fundamental human rights, or humanitarian obligations prohibiting reprisals. ILC Art. 51: proportionate to the injury suffered.' },
+  { topic: 'sanctions', term: 'ICJ Nicaragua Case (1986)', def: 'Non-intervention principle: "every sovereign State has the right to conduct its affairs without outside interference — it is part of customary international law." Prohibits intervention in matters where each state is permitted to decide freely (political, economic, social system; foreign policy). Other sources: Friendly Relations Declaration; UN GA Declaration on the Inadmissibility of Intervention.' },
+  { topic: 'sanctions', term: 'Third-State Countermeasures — Contested', def: 'Can the EU, UK, US implement countermeasures against a state that has wronged a third party (not them)? Debated. Possible bases: jus cogens violation; collective self-defense (Art. 51 UN Charter). The Global South argues unilateral third-state sanctions violate international law.' },
+  { topic: 'sanctions', term: 'Russia 2022 — Frozen Central Bank Assets', def: 'Following Feb. 2022 invasion: ~USD 300 billion of Russian central bank reserves frozen (USD 200B at Euroclear, Belgium). Legal debate: UNCSI Art. 21(c) gives central bank property explicit immunity vs. countermeasure argument (valid countermeasure suspends immunity). EU approach: use assets as security for a loan to Ukraine. Assets not yet confiscated; Belgium fears arbitration.' },
+  { topic: 'sanctions', term: 'Bank Markazi v. Peterson (US, 2016)', def: 'USD 1.75 billion of Iran\'s central bank (Bank Markazi) assets seized to compensate terrorism victims. US Patriot Act exempted terrorism-related claims from normal central bank immunity. US Supreme Court: assets not protected. ICJ — Certain Iranian Assets (2023): Bank Markazi activities NOT primarily commercial; not a "company" under 1955 Treaty of Amity. ICJ ruling did NOT reverse the domestic seizure.' },
+  { topic: 'sanctions', term: 'Afghanistan — Da Afghanistan Bank (DAB)', def: 'Post-Taliban takeover (Aug. 2021): ~USD 9 billion of DAB assets frozen (USD 7B at FRBNY). Biden: half potentially for 9/11 families (Havlish v. Bin Laden); half to Afghan people trust. Court (Feb. 2023, Judge Daniels): access denied — granting it would implicitly recognize Taliban as legitimate government, which the U.S. has not done.' },
+  { topic: 'sanctions', term: 'Venezuela — One Voice Doctrine', def: 'Recognition dispute: Maduro (2018 election) vs. Guaido (interim president, UK-supported). Question: who controls Venezuela\'s gold at the Bank of England? UK courts (2022): confirmed the "one voice" doctrine — judiciary follows the executive branch\'s recognition of foreign heads of state. Guaido\'s board recognized; could manage the gold. Guaido later derecognized; gold remains frozen.' },
+  { topic: 'sanctions', term: 'Geopoliticization of Financial Infrastructure (Verdier)', def: 'Three trends: (1) states weaponizing the international financial system using control over vital nodes; (2) erecting new barriers to cross-border finance for security reasons; (3) reorienting financial flows toward geopolitical objectives. Less visible than trade because international finance lacks binding rules and dispute resolution. Regime norms being eroded: informality, insulation from politics, multilateralism, openness, technocratic management.' },
+  { topic: 'sanctions', term: 'De-Dollarization', def: 'Structurally difficult given the depth and liquidity of dollar markets. BRICS-driven alternatives: local currency settlements; BRICS Pay digital platform; decentralized cross-border messaging systems. Project mBridge: multi-CBDC platform (China, Hong Kong, Thailand, UAE, Saudi Arabia) bypassing SWIFT and traditional correspondent banking.' },
+
+  // 10 — Crypto
+  { topic: 'crypto', term: 'Types of Digital Currencies', def: 'Cryptocurrencies (Bitcoin, Ether): decentralized, DLT-based, peer-to-peer — no central authority. E-money: digital fiat, direct claim on issuer (EU E-Money Directive). E-money tokens: stable-value crypto referencing one official currency; means of payment (EU MiCA). CBDC: digital sovereign money issued by central bank. Stablecoins: reference underlying asset (fiat, commodities, basket).' },
+  { topic: 'crypto', term: 'Is Crypto Money?', def: 'Medium of exchange: limited practical acceptance. Unit of account: weak — prices still denominated in fiat. Store of value: highly volatile (except stablecoins). Key purposes: decentralization, peer-to-peer cross-border payments, privacy/pseudonymity. Legal status: not legal tender in most states; primarily a financial asset.' },
+  { topic: 'crypto', term: 'Crypto Threats to Monetary Sovereignty', def: '(1) Reduced demand for national currency if private/foreign digital currencies dominate domestic transactions. (2) Loss of money supply control if economic activity shifts to decentralized systems. (3) Weakened monetary policy transmission if population operates outside the regulated financial system.' },
+  { topic: 'crypto', term: 'CBDCs — Core Justifications', def: 'Preserve monetary sovereignty; enhance payment efficiency (fast, low-cost, secure, cross-border); support financial stability (public alternative to private payment systems); promote financial inclusion (access for unbanked); improve monetary policy transmission. Retail CBDC: politically significant but raises privacy and bank-run risks. Wholesale CBDC: more technically mature, less controversial.' },
+  { topic: 'crypto', term: 'MiCAR vs. GENIUS Act', def: 'EU MiCAR: comprehensive crypto-assets framework; prioritizes investor protection and financial stability; seeks to ring-fence the EU monetary system. US GENIUS Act (2025): prudential requirements for stablecoin issuers; prioritizes private sector innovation and global dollar adoption. US (Trump): rejects CBDC; favors dollar-backed stablecoins → creates new demand for USD assets.' },
+  { topic: 'crypto', term: 'Project mBridge & BRICS Alternatives', def: 'Project mBridge: multi-CBDC settlement platform (China, Hong Kong, Thailand, UAE, Saudi Arabia). Allows instant FX and settlement, bypassing SWIFT and traditional correspondent banking. BRICS: local currency settlements; BRICS Pay; new decentralized cross-border messaging systems. Aim: reduce dependence on dollar and Western financial infrastructure.' },
+];
+
+const QUESTIONS = [
+  // money
+  { topic: 'money', q: 'Which is NOT one of the four classic functions of money?', options: ['Medium of exchange', 'Means of payment', 'Legal tender', 'Store of value'], correct: 2, explain: 'Legal tender is a legal status, not a function. The four functions are: medium of exchange, means of payment, unit of account, and store of value.' },
+  { topic: 'money', q: 'The state theory of money holds that…', options: ['Markets determine what counts as money', 'The issuing jurisdiction determines what is money and its nominal value', 'International law sets the definition of money for all states', 'Money is whatever is backed by gold reserves'], correct: 1, explain: 'State theory: the issuing jurisdiction can determine what counts as money and what nominal value it has — money is a creature of the state.' },
+  { topic: 'money', q: 'What does nominalism mean in monetary law?', options: ['A state can name any asset as legal tender', 'Parties contract by reference to a currency irrespective of changes in its external value', 'Nominal GDP determines the money supply', 'Currency value must be indexed to inflation'], correct: 1, explain: 'Nominalism: a debt of €100 remains €100 regardless of inflation or depreciation. Exchange risk is absorbed within the nominal frame.' },
+  { topic: 'money', q: 'Legal tender is best defined as…', options: ['Any widely accepted means of payment', 'Foreign currency recognized by international law', 'The form of money a jurisdiction\'s law recognizes as valid payment for any debt', 'The minimum denomination a state may issue'], correct: 2, explain: 'Legal tender: the form of money recognized by a jurisdiction\'s law as valid payment for any debt — a creditor cannot legally refuse it.' },
+  { topic: 'money', q: 'Currency competition (e.g. Bitcoin) is motivated primarily by…', options: ['Maximizing central bank revenue', 'Placing money creation beyond the reach of central banks', 'Complying with IMF Article VIII', 'Creating a universal reserve currency'], correct: 1, explain: 'Currency competition aims to move money creation beyond central bank control and offer alternative means of payment, challenging the state monopoly on currency.' },
+
+  // legal
+  { topic: 'legal', q: 'Article 103 of the UN Charter provides that…', options: ['The ICJ has jurisdiction over all monetary disputes', 'UN Charter obligations prevail over obligations under other international agreements', 'The Security Council can legislate new monetary law in the abstract', 'GA resolutions are legally binding on IMF members'], correct: 1, explain: 'Art. 103 UN Charter: in case of conflict, UN Charter obligations override other international agreements — illustrated by the Lockerbie litigation.' },
+  { topic: 'legal', q: 'Which source is NOT listed in Article 38 of the ICJ Statute?', options: ['Treaties', 'Customary international law', 'Security Council Chapter VII resolutions', 'General principles of law'], correct: 2, explain: 'Art. 38 ICJ Statute (1945) lists treaties, customary law, general principles, and judicial decisions/publicists. SC resolutions are a distinct source not captured in Art. 38 — one reason the list is treated as non-exhaustive.' },
+  { topic: 'legal', q: 'Basel/FSB-style standards are an example of…', options: ['Binding treaty obligations', 'Customary international law', 'Soft law implemented through domestic/regional measures', 'Chapter VII Security Council decisions'], correct: 2, explain: 'Basel/FSB standards are soft law in a decentered regulatory space — not formally binding but adopted through domestic or regional implementing measures.' },
+  { topic: 'legal', q: 'The pathway by which soft law hardens over time is described as…', options: ['Market → treaty → custom', 'Private ordering → best practices → guidelines → public-law instruments', 'Domestic law → regional law → UN resolution', 'Advisory opinion → treaty → lex specialis'], correct: 1, explain: 'The hallmark of international financial regulation by assimilation: private ordering hardens over time into best practices, then guidelines, then eventually public-law instruments.' },
+
+  // sovereignty
+  { topic: 'sovereignty', q: 'The PCIJ 1929 formulation of lex monetae holds that…', options: ['IMF members must maintain convertibility', 'A state is entitled to regulate its own currency', 'Central banks must be independent of government', 'Exchange rates are determined by market forces'], correct: 1, explain: 'PCIJ 1929: a state is entitled to regulate its own currency — the foundational statement of lex monetae. Consequence: creditors bear exchange risk from depreciation.' },
+  { topic: 'sovereignty', q: 'What distinguishes legal from effective monetary sovereignty?', options: ['Legal = IMF rules; effective = domestic rules', 'Legal = right to issue/regulate currency; effective = practical ability to use governance tools for economic objectives', 'Legal = central bank law; effective = government fiscal policy', 'They are synonymous'], correct: 1, explain: 'Legal: formal right to issue and regulate one\'s currency. Effective: practical capacity to achieve economic objectives via governance tools — exists on a spectrum. EMU members retain legal but surrendered effective monetary sovereignty.' },
+  { topic: 'sovereignty', q: 'Which is NOT an attribute of monetary sovereignty?', options: ['Issuing notes and coins', 'Imposing capital controls', 'Setting other states\' interest rates', 'Determining the exchange rate regime'], correct: 2, explain: 'Monetary sovereignty is inherently territorial. Setting another state\'s interest rates is not an attribute — it belongs to that state\'s monetary sovereignty.' },
+  { topic: 'sovereignty', q: 'Inflation has been framed in the literature as…', options: ['A legitimate tool of monetary sovereignty', 'An "abuse of sovereignty" that accelerates currency substitution', 'A violation of IMF Article I', 'A consequence of lex monetae applied internationally'], correct: 1, explain: 'High inflation is framed as an "abuse of sovereignty" — it erodes confidence and accelerates substitution into foreign currencies or crypto-assets, hollowing out effective monetary sovereignty.' },
+
+  // banks
+  { topic: 'banks', q: 'What is the primary objective of the ECB under Article 127(1) TFEU?', options: ['Full employment', 'Exchange rate stability', 'Price stability', 'Financial stability'], correct: 2, explain: 'Art. 127(1) TFEU first sentence: price stability is the ECB\'s primary objective. Support for general economic policies (second sentence) is expressly subject to that primary objective.' },
+  { topic: 'banks', q: 'Which TFEU article governs the issuance of banknotes by the ECB/ESCB?', options: ['Article 127(1)', 'Article 127(2)', 'Article 128(1)', 'Article 219'], correct: 2, explain: 'Art. 128(1) TFEU: governs banknote issuance. Art. 127(2) covers the four basic tasks; Art. 219 and 138 cover international cooperation and external operations.' },
+  { topic: 'banks', q: 'The LOLR function means a central bank…', options: ['Sets minimum lending rates for commercial banks', 'Provides extraordinary liquidity when normal liquidity is impaired, to prevent contagion', 'Issues loans to governments during fiscal crises', 'Guarantees all deposits in the banking system'], correct: 1, explain: 'LOLR: extraordinary liquidity provision to the system or individual banks when other liquidity is impaired. Prevents contagion; carries moral hazard risk.' },
+  { topic: 'banks', q: 'The EU judicial review standard for ECB complex economic decisions is…', options: ['Full merits review', 'Strict proportionality', 'Manifest error standard', 'Political question doctrine'], correct: 2, explain: 'EU courts apply the "manifest error" standard — deferential but still requiring careful and impartial examination and an adequate statement of reasons (Art. 296(2) TFEU).' },
+  { topic: 'banks', q: 'The composition fallacy, as applied to banking supervision, is the idea that…', options: ['All banks must hold identical capital ratios', 'Micro-prudential stability of each institution guarantees macro-prudential stability', 'Central bank independence causes inflation', 'Deposit insurance eliminates bank runs'], correct: 1, explain: 'Composition fallacy: mistaken belief that if each institution is individually stable, the whole system is stable. System-level risks are not simply the sum of individual risks — driving the shift to macro-prudential supervision after 2008.' },
+  { topic: 'banks', q: 'Higher policy interest rates transmit to the economy primarily by…', options: ['Making borrowing more expensive, reducing credit/investment, cooling the economy', 'Directly increasing government spending', 'Raising exchange rates instantly', 'Reducing central bank reserves'], correct: 0, explain: 'Higher policy rate → more expensive borrowing for commercial banks → reduced credit/investment → cooling of an overheated economy. Lower rates → cheaper borrowing → stimulus.' },
+
+  // imf
+  { topic: 'imf', q: 'The Triffin dilemma describes the tension between…', options: ['IMF conditionality and national sovereignty', 'Global demand for dollar reserves and U.S. BOP deficits undermining dollar-gold confidence', 'Fixed and floating exchange rate regimes', 'SDR allocation and voting rights'], correct: 1, explain: 'Triffin: global demand for dollar reserves required U.S. deficits, but those deficits undermined confidence in dollar-gold convertibility. Resisting reserve demand implied deflationary pressure — an inherent contradiction.' },
+  { topic: 'imf', q: 'Gresham\'s Law, applied to Bretton Woods, means that…', options: ['"Good" money drives out "bad" money', '"Bad" money (abundant dollars) drove out "good" money (gold) from reserves', 'Central bank money replaced private bank money', 'Floating rates eliminated currency substitution'], correct: 1, explain: 'At fixed official parity, "bad" money drives out "good" money. Abundant, depreciating dollars displaced gold in central bank reserves during the Bretton Woods era.' },
+  { topic: 'imf', q: 'The Second Amendment to the IMF Articles (1978)…', options: ['Created the SDR', 'Removed the Fund\'s substantive legal rights over members\' exchange arrangement choices', 'Introduced Article VIII current account convertibility', 'Established conditionality requirements'], correct: 1, explain: 'The Second Amendment fundamentally changed the system: IMF lost its substantive legal rights over exchange arrangement choices. Members now have broad freedom under amended Art. IV s.2(b).' },
+  { topic: 'imf', q: 'Article VIII of the IMF Articles requires members to…', options: ['Maintain a fixed exchange rate', 'Accept IMF conditionality for all loans', 'Avoid restrictions on current payments and transfers', 'Limit capital account transactions'], correct: 2, explain: 'Art. VIII s.2: current account convertibility — avoid restrictions on current payments and transfers. There is no equivalent IMF mandate over capital account transactions.' },
+  { topic: 'imf', q: 'The Washington Consensus (coined 1989) refers to…', options: ['The 1944 Bretton Woods founding agreement', 'Reform packages (fiscal discipline, liberalization, privatization) pushed through IMF conditionality and surveillance', 'The 1971 end of dollar-gold convertibility', 'The ECB\'s adoption of price stability as primary objective'], correct: 1, explain: 'Washington Consensus (1989): standard IMF reform packages — fiscal discipline, trade liberalization, privatization, deregulation — pushed through surveillance, technical assistance, and conditionality (Art. V).' },
+
+  // debt
+  { topic: 'debt', q: 'What is the IMF\'s de facto preferred creditor status?', options: ['IMF loans carry the lowest interest rates of all creditors', 'IMF claims are not subject to rescheduling, ensuring its resources remain available', 'The IMF can seize assets of defaulting states', 'IMF members must repay before all other creditors by treaty'], correct: 1, explain: 'IMF preferred creditor status is de facto, not formal: its claims are not rescheduled, so its resources remain available to support the international monetary system.' },
+  { topic: 'debt', q: 'The "exorbitant privilege" of the U.S. dollar refers to…', options: ['The U.S. ability to print unlimited money without consequences', 'Unique economic benefits from the dollar being the primary reserve currency (lower borrowing costs, issue debt in own currency, sanctions leverage)', 'The Federal Reserve\'s independence from political interference', 'The U.S. veto power in the IMF'], correct: 1, explain: 'Exorbitant privilege (Giscard d\'Estaing, 1960s): the U.S. can issue debt in its own currency (no FX risk), borrow cheaper, finance deficits by printing money, and exert financial influence including sanctions leverage.' },
+  { topic: 'debt', q: 'A Collective Action Clause (CAC) allows…', options: ['The IMF to force a debt restructuring on a state', 'A qualified majority of bondholders to bind the minority to contract amendments', 'States to unilaterally reduce debt under domestic law', 'The UN Security Council to cancel sovereign debt'], correct: 1, explain: 'CACs: contract clause allowing a qualified majority to bind the minority to restructuring terms (haircuts, maturity extensions). Resolves the holdout/collective action problem without international treaty.' },
+  { topic: 'debt', q: 'The ECtHR in Mamatas v. Greece held that the Greek 2012 restructuring…', options: ['Violated property rights without justification', 'Was justified: lawful, in the public interest, and proportionate; wide margin during economic emergencies', 'Was illegal because CACs were not in the original bond contracts', 'Violated Article 103 of the UN Charter'], correct: 1, explain: 'ECtHR Mamatas: interference with property rights — but justified. Three tests: prescribed by law (accessible and foreseeable), public interest, proportionate. Wide state margin of appreciation in economic emergencies.' },
+  { topic: 'debt', q: 'The necessity defense under Article 25 ILC Articles on State Responsibility…', options: ['Permanently excuses payment obligations during economic crises', 'Precludes wrongfulness only while the necessity exists; performance must resume once the crisis passes', 'Allows states to impose capital controls indefinitely', 'Has been broadly accepted in ICSID arbitration'], correct: 1, explain: 'Necessity defense (Art. 25 ILC): precludes wrongfulness while the necessity exists, but performance must resume once the crisis passes. Narrowly applied: rejected in Enron and Sempra v. Argentina; broader reading in Continental Casualty.' },
+  { topic: 'debt', q: 'UNCSI Article 21(c) provides that…', options: ['Sovereign debt issuances are immune from court jurisdiction', 'Central bank property (including FX reserves) enjoys explicit immunity from enforcement in foreign courts', 'States cannot freeze foreign central bank assets under any circumstance', 'Sanctions override all sovereign immunity protections'], correct: 1, explain: 'UNCSI Art. 21(c): explicit immunity for central bank property including FX reserves. However, sovereign debt issuances are NOT immune — treated as commercial activity (Weltover v. Argentina).' },
+  { topic: 'debt', q: 'China disrupts the existing sovereign debt restructuring regime by…', options: ['Leading the G20 Common Framework effectively', 'Operating outside the Paris Club, keeping loan terms secret, using resource-backed loans', 'Adopting the SDRM (Sovereign Debt Restructuring Mechanism)', 'Applying equal treatment standards to all debtor states'], correct: 1, explain: 'China (now the largest state creditor) operates outside the Paris Club, keeps loan terms confidential, and uses resource-backed loans (e.g., 99-year Sri Lanka port lease). The G20 Common Framework has had very limited uptake.' },
+  { topic: 'debt', q: 'Hurricane/disaster clauses in sovereign bonds…', options: ['Require bondholder consent to activate', 'Automatically suspend or reduce payments on a qualifying shock using verifiable indicators, without bondholder consent', 'Were invented by the IMF as part of conditionality', 'Apply only to developed economy bonds'], correct: 1, explain: 'Hurricane clauses: automatic suspension/reduction of debt service on qualifying shocks (externally verifiable indicators). No bondholder consent required. Originated with Grenada post-2015; standardized by ICMA in 2018.' },
+
+  // supervision
+  { topic: 'supervision', q: 'The composition fallacy in financial supervision is…', options: ['The idea that regulation and supervision are the same thing', 'The mistaken belief that individual institutional stability guarantees system-wide stability', 'The assumption that soft law can replace hard law', 'The error of applying micro-prudential tools to macro-prudential problems'], correct: 1, explain: 'Composition fallacy: if each institution appears stable individually, it does not follow that the whole financial system is stable. System-level risks are not the sum of individual risks — key insight driving post-2008 macro-prudential emphasis.' },
+  { topic: 'supervision', q: 'The four stages of the supervisory process are, in order…', options: ['Regulation → sanctioning → licensing → crisis management', 'Licensing → supervision stricto sensu → sanctioning → crisis management', 'Supervision → licensing → crisis management → sanctioning', 'Authorization → enforcement → resolution → regulation'], correct: 1, explain: 'The four stages: (1) Licensing/authorization (entry gate), (2) Supervision stricto sensu (ongoing monitoring), (3) Sanctioning (penalties for non-compliance), (4) Crisis management (LOLR, deposit insurance, resolution).' },
+  { topic: 'supervision', q: 'Macro-prudential supervision focuses on…', options: ['Individual bank balance sheets and capital ratios', 'Consumer protection and small investor rights', 'Systemic risk across the financial system as a whole', 'Exchange rate stability and BOP management'], correct: 2, explain: 'Macro-prudential supervision: oversight of the financial system as a whole, analyzing trends and imbalances to detect systemic risks. Oversight of the "forest" vs. micro-prudential\'s oversight of the individual "tree."' },
+  { topic: 'supervision', q: 'Financial stability is considered a public good because it is…', options: ['Provided exclusively by central banks', 'Non-rivalrous and non-excludable — one country\'s benefit does not reduce another\'s', 'Financed by IMF quotas', 'Guaranteed by the UN Security Council'], correct: 1, explain: 'Financial stability: non-rivalrous (one country\'s enjoyment doesn\'t reduce another\'s) and non-excludable (cannot prevent others from benefiting). This creates a risk of free-riding and under-investment, justifying cross-border regulatory coordination.' },
+
+  // architecture
+  { topic: 'architecture', q: 'The FSB (Financial Stability Board) was established in…', options: ['1944, alongside the IMF', '1999, when the G20 was created', '2009, as successor to the Financial Stability Forum', '1988, to implement Basel I'], correct: 2, explain: 'FSB: established 2009, successor to the Financial Stability Forum. Coordinates national financial authorities and international standard-setting bodies to promote global stability.' },
+  { topic: 'architecture', q: 'The BIS is often called…', options: ['The bank for sovereign debtors', 'The bank for central banks', 'The World Financial Organization', 'The global financial regulator'], correct: 1, explain: 'BIS (Bank for International Settlements): "the bank for central banks." Fosters international monetary and financial cooperation; hosts BCBS and FSB secretariats.' },
+  { topic: 'architecture', q: 'The defining feature of the international financial architecture is…', options: ['A binding legal framework enforced by the ICJ', 'Reliance on soft law rather than binding international legal instruments', 'Mandatory compliance with Basel Accords through treaty', 'Direct enforcement by the IMF and World Bank'], correct: 1, explain: 'The defining feature: reliance on soft law. Unlike national financial systems, the international level lacks a strong binding legal framework. Compliance is driven by market pressure, peer review, and "name and shame," not formal sanctions.' },
+  { topic: 'architecture', q: 'The SDRM (Sovereign Debt Restructuring Mechanism) was…', options: ['Successfully implemented in 2003', 'Never implemented due to opposition from the US and financial markets', 'Replaced by the Common Framework in 2020', 'Created by the UN Security Council in Resolution 1483'], correct: 1, explain: 'SDRM: proposed international bankruptcy-style procedure for sovereign debt. Never implemented — blocked by U.S. and financial market opposition. The contractual CAC approach (currently favored) avoids the need for a new international treaty.' },
+
+  // sanctions
+  { topic: 'sanctions', q: 'A countermeasure (as opposed to retorsion) is…', options: ['A lawful but unfriendly measure that does not violate international law', 'A measure that violates an international obligation toward the target, but whose wrongfulness is precluded because it responds to a prior wrongful act', 'A UN Security Council Chapter VII decision', 'A trade embargo imposed by the General Assembly'], correct: 1, explain: 'Countermeasure: violates an international obligation toward the target, but wrongfulness is precluded because it responds to a prior internationally wrongful act. Retorsion: lawful but unfriendly — no international obligation is violated.' },
+  { topic: 'sanctions', q: 'ILC Article 51 requires countermeasures to be…', options: ['Unanimous among Security Council members', 'Proportionate to the injury suffered, taking into account the gravity of the wrongful act', 'Limited to financial measures only', 'Approved by the ICJ before implementation'], correct: 1, explain: 'ILC Art. 51: proportionality — countermeasures must be commensurate with the injury suffered, taking into account the gravity of the wrongful act and the rights in question.' },
+  { topic: 'sanctions', q: 'The ICJ Nicaragua Case (1986) established that non-intervention…', options: ['Only applies to military force', 'Is part of customary international law and forbids interference in states\' internal and external affairs on matters they are free to decide', 'Has been superseded by the UN Charter', 'Permits economic sanctions by any state'], correct: 1, explain: 'ICJ Nicaragua (1986): non-intervention is customary international law — prohibits interference in matters each state is free to decide (political/economic/social system; foreign policy). Basis for Global South criticism of unilateral third-state sanctions.' },
+  { topic: 'sanctions', q: 'The key legal tension in the Russia 2022 frozen central bank assets is between…', options: ['Article I and Article IV of the IMF Articles', 'UNCSI Art. 21(c) immunity for central bank assets and the countermeasure argument that a valid countermeasure suspends immunity', 'The Paris Club rules and bilateral investment treaties', 'Basel III capital requirements and monetary sovereignty'], correct: 1, explain: 'UNCSI Art. 21(c): explicit immunity for central bank property. vs. Countermeasure argument: a valid countermeasure suspends international obligations (including immunity). The legality of permanent confiscation (vs. freezing) remains contested.' },
+  { topic: 'sanctions', q: 'The "one voice" doctrine, applied in the Venezuela gold case, means…', options: ['Central banks speak with one voice on monetary policy', 'Courts must follow the executive branch\'s recognition of foreign heads of state', 'Only the Security Council can authorize seizure of foreign assets', 'All EU member states must implement sanctions uniformly'], correct: 1, explain: 'One voice doctrine: the judiciary must follow the executive branch\'s recognition of foreign heads of state. Applied in Venezuela: UK courts recognized Guaido\'s board (not Maduro\'s) as entitled to manage the gold at the Bank of England.' },
+  { topic: 'sanctions', q: 'De-dollarization is…', options: ['Officially adopted IMF policy since 2022', 'Structurally difficult given dollar market depth, but driven by BRICS alternatives (BRICS Pay, Project mBridge)', 'Already complete for BRICS member states', 'Prohibited under IMF Article VIII'], correct: 1, explain: 'De-dollarization: structurally very difficult given the depth and liquidity of dollar markets. Driven by BRICS (local currency settlements, BRICS Pay, Project mBridge) to reduce dollar and Western financial infrastructure dependence.' },
+
+  // crypto
+  { topic: 'crypto', q: 'A CBDC (Central Bank Digital Currency) is…', options: ['A privately issued stablecoin backed by the government', 'A digital form of sovereign money issued and guaranteed by a central bank', 'An e-money token under the EU MiCA framework', 'A cryptocurrency like Bitcoin issued by a central bank'], correct: 1, explain: 'CBDC: digital form of sovereign money issued and guaranteed by a central bank. Wholesale CBDCs serve financial institutions; retail CBDCs serve individuals. Distinct from stablecoins, cryptocurrencies, and e-money.' },
+  { topic: 'crypto', q: 'Is Bitcoin currently legal tender in most states?', options: ['Yes, under the IMF Articles of Agreement', 'No — it is typically not legal tender; primarily a financial asset', 'Yes, under the EU MiCAR framework', 'Yes, the US GENIUS Act makes it legal tender'], correct: 1, explain: 'Bitcoin is not legal tender in most states (El Salvador and CAR are notable exceptions). In most jurisdictions it is treated primarily as a financial asset or investment, not as legally valid payment for any debt.' },
+  { topic: 'crypto', q: 'The EU\'s MiCAR framework, compared to the US GENIUS Act, primarily emphasizes…', options: ['Private sector innovation and dollar dominance', 'Investor protection, financial stability, and ring-fencing the EU monetary system', 'Wholesale CBDC deployment for interbank settlements', 'Eliminating stablecoins from the EU market'], correct: 1, explain: 'MiCAR: comprehensive EU framework — investor protection, financial stability, ring-fencing the EU system. GENIUS Act (US, 2025): prudential requirements for stablecoin issuers, prioritizing private sector innovation and global dollar adoption.' },
+  { topic: 'crypto', q: 'Crypto threatens monetary sovereignty primarily through…', options: ['Bypassing SWIFT and traditional correspondent banking only', 'Reducing demand for national currency, weakening money supply control, and impairing monetary policy transmission', 'Violating WTO rules on financial services', 'Creating excessive BOP surpluses'], correct: 1, explain: 'Three threats: (1) reduced demand for national currency if private/foreign digital currencies dominate, (2) loss of money supply control if activity shifts to decentralized systems, (3) weakened monetary policy transmission outside the regulated financial system.' },
+  { topic: 'crypto', q: 'Project mBridge aims to…', options: ['Create a global CBDC replacing the US dollar as reserve currency', 'Allow instant FX and settlement between participating central banks, bypassing SWIFT and traditional correspondent banking', 'Issue a BRICS common currency', 'Replace IMF special drawing rights with digital assets'], correct: 1, explain: 'Project mBridge: multi-CBDC platform (China, Hong Kong, Thailand, UAE, Saudi Arabia) allowing instant FX and cross-border settlement, bypassing SWIFT and traditional correspondent banking — part of de-dollarization and reducing Western financial infrastructure dependence.' },
+  { topic: 'crypto', q: 'The Trump administration\'s approach to CBDCs vs. stablecoins is…', options: ['Support for a US retail CBDC; skepticism of stablecoins', 'Rejection of CBDC; favoring privately issued dollar-backed stablecoins that promote global dollar dominance', 'Support for both CBDCs and stablecoins equally', 'Aligning with the EU MiCAR framework'], correct: 1, explain: 'Trump (US): rejects a retail CBDC; favors privately issued dollar-backed stablecoins. Logic: promotes global dollar dominance by creating new demand for USD assets (stablecoins backed by US debt).' },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  fc: { index: 0, flipped: false, filtered: [...FLASHCARDS] },
+  quiz: { selectedTopics: new Set(), questions: [], current: 0, answered: false, correct: 0, topicStats: {} },
+  global: { cardsStudied: 0, questionsAnswered: 0, topicStats: {} },
+};
+
+function loadState() {
+  try { const s = localStorage.getItem('ifml_stats_v2'); if (s) state.global = JSON.parse(s); } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem('ifml_stats_v2', JSON.stringify(state.global)); } catch(e) {}
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  const map = { dashboard: 0, flashcards: 1, quiz: 2 };
+  document.querySelectorAll('.nav-tab')[map[id]].classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'flashcards') renderFlashcard();
+  if (id === 'quiz') renderQuizPicker();
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('stat-cards').textContent = state.global.cardsStudied || 0;
+  document.getElementById('stat-questions').textContent = state.global.questionsAnswered || 0;
+  const ts = state.global.topicStats || {};
+  let totalC = 0, totalA = 0;
+  Object.values(ts).forEach(t => { totalC += t.correct; totalA += t.total; });
+  document.getElementById('stat-score').textContent = totalA > 0 ? Math.round(totalC / totalA * 100) + '%' : '—';
+  const list = document.getElementById('topic-progress-list');
+  if (totalA === 0) { list.innerHTML = '<div class="no-data-msg">Complete some quizzes to see your topic breakdown here.</div>'; return; }
+  list.innerHTML = '';
+  TOPICS.forEach(t => {
+    const d = ts[t.id]; if (!d || d.total === 0) return;
+    const pct = Math.round(d.correct / d.total * 100);
+    const cls = pct >= 70 ? 'good' : pct >= 40 ? 'mid' : 'low';
+    const row = document.createElement('div'); row.className = 'topic-row';
+    row.innerHTML = `<div class="topic-header"><span class="topic-name">${t.label}</span><span class="topic-score">${d.correct}/${d.total} · ${pct}%</span></div><div class="progress-bar"><div class="progress-fill ${cls}" style="width:${pct}%"></div></div>`;
+    list.appendChild(row);
+  });
+}
+
+// ─── FLASHCARDS ───────────────────────────────────────────────────────────────
+function buildFcFilter() {
+  const wrap = document.getElementById('fc-filter');
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-btn active'; allBtn.dataset.topic = 'all'; allBtn.textContent = 'All';
+  allBtn.onclick = () => setFcFilter('all');
+  wrap.appendChild(allBtn);
+  TOPICS.forEach(t => {
+    const btn = document.createElement('button'); btn.className = 'filter-btn'; btn.dataset.topic = t.id;
+    btn.textContent = t.label; btn.onclick = () => setFcFilter(t.id); wrap.appendChild(btn);
+  });
+}
+
+function setFcFilter(topicId) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.filter-btn[data-topic="${topicId}"]`).classList.add('active');
+  state.fc.filtered = topicId === 'all' ? [...FLASHCARDS] : FLASHCARDS.filter(c => c.topic === topicId);
+  state.fc.index = 0; state.fc.flipped = false; renderFlashcard();
+}
+
+function renderFlashcard() {
+  const fc = state.fc; if (!fc.filtered.length) return;
+  const card = fc.filtered[fc.index];
+  const label = TOPICS.find(t => t.id === card.topic)?.label || card.topic;
+  document.getElementById('fc-topic-tag').textContent = label;
+  document.getElementById('fc-topic-tag-back').textContent = label;
+  document.getElementById('fc-term').textContent = card.term;
+  document.getElementById('fc-definition').textContent = card.def;
+  document.getElementById('card-counter').textContent = `${fc.index + 1} / ${fc.filtered.length}`;
+  document.getElementById('card3d').classList.toggle('flipped', fc.flipped);
+  document.getElementById('btn-prev').disabled = fc.index === 0;
+  document.getElementById('btn-next').disabled = fc.index === fc.filtered.length - 1;
+}
+
+function flipCard() {
+  state.fc.flipped = !state.fc.flipped;
+  document.getElementById('card3d').classList.toggle('flipped', state.fc.flipped);
+  if (state.fc.flipped) { state.global.cardsStudied = (state.global.cardsStudied || 0) + 1; saveState(); }
+}
+function nextCard() { if (state.fc.index < state.fc.filtered.length - 1) { state.fc.index++; state.fc.flipped = false; renderFlashcard(); } }
+function prevCard() { if (state.fc.index > 0) { state.fc.index--; state.fc.flipped = false; renderFlashcard(); } }
+function shuffleCards() {
+  const a = state.fc.filtered;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  state.fc.index = 0; state.fc.flipped = false; renderFlashcard();
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('section-flashcards').classList.contains('active')) return;
+  if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+  if (e.code === 'ArrowRight') { e.preventDefault(); nextCard(); }
+  if (e.code === 'ArrowLeft') { e.preventDefault(); prevCard(); }
+});
+
+// ─── QUIZ ────────────────────────────────────────────────────────────────────
+function renderQuizPicker() {
+  document.getElementById('quiz-picker').style.display = 'block';
+  document.getElementById('quiz-question').classList.remove('active');
+  document.getElementById('quiz-results').classList.remove('active');
+  state.quiz.selectedTopics = new Set();
+  const grid = document.getElementById('topic-picker-grid');
+  grid.innerHTML = '';
+
+  const allCard = document.createElement('div');
+  allCard.className = 'topic-pick-card all-topics-card';
+  allCard.innerHTML = `<div><div class="tc-num">All Topics</div><div class="tc-name">Full revision session</div><div class="tc-count">${QUESTIONS.length} questions</div></div><div style="font-size:20px">→</div>`;
+  allCard.onclick = () => {
+    document.querySelectorAll('.topic-pick-card').forEach(c => c.classList.remove('selected'));
+    TOPICS.forEach(t => state.quiz.selectedTopics.add(t.id));
+    allCard.classList.add('selected'); updateStartBtn();
+  };
+  grid.appendChild(allCard);
+
+  TOPICS.forEach(t => {
+    const count = QUESTIONS.filter(q => q.topic === t.id).length;
+    const card = document.createElement('div'); card.className = 'topic-pick-card';
+    card.innerHTML = `<div class="tc-num">${t.num}</div><div class="tc-name">${t.label}</div><div class="tc-count">${count} questions</div>`;
+    card.onclick = () => {
+      document.querySelector('.all-topics-card')?.classList.remove('selected');
+      if (state.quiz.selectedTopics.has(t.id)) { state.quiz.selectedTopics.delete(t.id); card.classList.remove('selected'); }
+      else { state.quiz.selectedTopics.add(t.id); card.classList.add('selected'); }
+      updateStartBtn();
+    };
+    grid.appendChild(card);
+  });
+  updateStartBtn();
+}
+
+function updateStartBtn() { document.getElementById('start-quiz-btn').disabled = state.quiz.selectedTopics.size === 0; }
+
+function startQuiz() {
+  let pool = QUESTIONS.filter(q => state.quiz.selectedTopics.has(q.topic));
+  for (let i = pool.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  state.quiz.questions = pool; state.quiz.current = 0; state.quiz.correct = 0;
+  state.quiz.answered = false; state.quiz.topicStats = {};
+  document.getElementById('quiz-picker').style.display = 'none';
+  document.getElementById('quiz-results').classList.remove('active');
+  document.getElementById('quiz-question').classList.add('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.quiz; const question = q.questions[q.current]; const total = q.questions.length;
+  document.getElementById('q-progress-text').textContent = `Question ${q.current+1} of ${total}`;
+  document.getElementById('q-score-text').textContent = `${q.correct} correct`;
+  document.getElementById('q-bar-fill').style.width = `${(q.current/total)*100}%`;
+  document.getElementById('q-topic-tag').textContent = TOPICS.find(t=>t.id===question.topic)?.label || question.topic;
+  document.getElementById('q-text').textContent = question.q;
+  const optList = document.getElementById('options-list'); optList.innerHTML = '';
+  ['A','B','C','D'].forEach((l,i) => {
+    const btn = document.createElement('button'); btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-letter">${l}</span><span>${question.options[i]}</span>`;
+    btn.onclick = () => selectOption(i); optList.appendChild(btn);
+  });
+  document.getElementById('feedback-row').className = 'feedback-row';
+  document.getElementById('next-btn').className = 'next-btn';
+  q.answered = false;
+}
+
+function selectOption(idx) {
+  if (state.quiz.answered) return;
+  state.quiz.answered = true;
+  const q = state.quiz.questions[state.quiz.current];
+  const isCorrect = idx === q.correct;
+  const letters = ['A','B','C','D'];
+  document.querySelectorAll('.option-btn').forEach((btn,i) => {
+    btn.disabled = true;
+    if (i === q.correct) btn.classList.add('correct');
+    if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+  const fb = document.getElementById('feedback-row');
+  document.getElementById('feedback-icon').textContent = isCorrect ? 'Correct' : `Wrong — correct answer: ${letters[q.correct]}`;
+  document.getElementById('feedback-explain').textContent = q.explain;
+  fb.className = 'feedback-row show ' + (isCorrect ? 'correct-fb' : 'wrong-fb');
+  if (isCorrect) state.quiz.correct++;
+  const tid = q.topic;
+  if (!state.quiz.topicStats[tid]) state.quiz.topicStats[tid] = {correct:0,total:0};
+  state.quiz.topicStats[tid].total++;
+  if (isCorrect) state.quiz.topicStats[tid].correct++;
+  if (!state.global.topicStats) state.global.topicStats = {};
+  if (!state.global.topicStats[tid]) state.global.topicStats[tid] = {correct:0,total:0};
+  state.global.topicStats[tid].total++;
+  if (isCorrect) state.global.topicStats[tid].correct++;
+  state.global.questionsAnswered = (state.global.questionsAnswered||0)+1;
+  saveState();
+  const nBtn = document.getElementById('next-btn');
+  nBtn.className = 'next-btn show';
+  nBtn.textContent = state.quiz.current === state.quiz.questions.length-1 ? 'See results →' : 'Next question →';
+}
+
+function nextQuestion() {
+  state.quiz.current++;
+  if (state.quiz.current >= state.quiz.questions.length) showResults();
+  else renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quiz-question').classList.remove('active');
+  document.getElementById('quiz-results').classList.add('active');
+  const total = state.quiz.questions.length, correct = state.quiz.correct;
+  const pct = Math.round(correct/total*100);
+  document.getElementById('results-score').textContent = pct + '%';
+  document.getElementById('results-label').textContent = `${correct} out of ${total} correct`;
+  const rows = document.getElementById('breakdown-rows'); rows.innerHTML = '';
+  TOPICS.forEach(t => {
+    const d = state.quiz.topicStats[t.id]; if (!d||d.total===0) return;
+    const p = Math.round(d.correct/d.total*100);
+    const color = p>=70?'var(--green)':p>=40?'var(--yellow)':'var(--red)';
+    const row = document.createElement('div'); row.className = 'breakdown-row';
+    row.innerHTML = `<span class="breakdown-topic">${t.label}</span><div class="breakdown-bar"><div class="breakdown-fill" style="width:${p}%;background:${color}"></div></div><span class="breakdown-score">${d.correct}/${d.total} · ${p}%</span>`;
+    rows.appendChild(row);
+  });
+}
+
+function resetQuiz() { renderQuizPicker(); document.getElementById('quiz-results').classList.remove('active'); }
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+loadState();
+buildFcFilter();
+renderFlashcard();
+renderDashboard();
+</script>
+</body>
+</html>
